@@ -52,6 +52,7 @@ export const analyticsAPI = {
 export const adminAPI = {
   getStudents: () => api.get('/admin/students'),
   deleteStudent: (id) => api.delete(`/admin/students/${id}`),
+  getStats: () => api.get('/admin/stats'),
 }
 
 export default api

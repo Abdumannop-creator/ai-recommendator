@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { analyticsAPI, recommendationsAPI } from '../api'
+import { useNavigate } from 'react-router-dom'
+import { analyticsAPI, recommendationsAPI, adminAPI } from '../api'
 import useAuthStore from '../store/authStore'
 import LoadingSpinner from '../components/LoadingSpinner'
 import {
@@ -176,12 +177,88 @@ function CoursesPanel({ trend }) {
   )
 }
 
-function RecCard({ rec }) {
+function RecModal({ rec, onClose }) {
+  const navigate = useNavigate()
+  const t = TTYPE[rec.material_type] || TTYPE.pdf
+  const score = Math.round(rec.score * 100)
+  const diff = rec.difficulty === 'easy' ? { label:'Oson', color:'#34d399' }
+             : rec.difficulty === 'hard' ? { label:'Qiyin', color:'#f87171' }
+             : { label:"O'rta", color:'#fb923c' }
+  return (
+    <div onClick={onClose} style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.7)',
+      display:'flex', alignItems:'center', justifyContent:'center', zIndex:1000, padding:'20px' }}>
+      <div onClick={e=>e.stopPropagation()} style={{ background:'#0c111d', border:'1px solid #1e293b',
+        borderRadius:'20px', padding:'28px', width:'100%', maxWidth:'480px', position:'relative' }}>
+        <button onClick={onClose} style={{ position:'absolute', top:'16px', right:'16px',
+          background:'#111827', border:'1px solid #1e293b', borderRadius:'8px', color:'#475569',
+          width:'32px', height:'32px', cursor:'pointer', fontSize:'16px', display:'flex',
+          alignItems:'center', justifyContent:'center' }}>×</button>
+
+        <div style={{ display:'flex', alignItems:'center', gap:'10px', marginBottom:'20px' }}>
+          <div style={{ width:'48px', height:'48px', borderRadius:'12px', background:t.bg,
+            display:'flex', alignItems:'center', justifyContent:'center', fontSize:'22px' }}>
+            {t.icon}
+          </div>
+          <div>
+            <p style={{ fontSize:'16px', fontWeight:'700', color:'#f1f5f9' }}>{t.label} material</p>
+            <p style={{ fontSize:'12px', color:'#475569' }}>{rec.course_name}</p>
+          </div>
+        </div>
+
+        <div style={{ display:'flex', flexDirection:'column', gap:'14px', marginBottom:'24px' }}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center',
+            padding:'12px 16px', background:'#111827', borderRadius:'10px', border:'1px solid #1e293b' }}>
+            <span style={{ fontSize:'12px', color:'#475569' }}>Mos kelish darajasi</span>
+            <div style={{ display:'flex', alignItems:'center', gap:'8px' }}>
+              <div style={{ width:'80px', height:'4px', borderRadius:'99px', background:'#1e293b', overflow:'hidden' }}>
+                <div style={{ height:'100%', width:`${score}%`, background:'linear-gradient(90deg, #6366f1, #a855f7)', borderRadius:'99px' }}/>
+              </div>
+              <span style={{ fontSize:'13px', fontWeight:'700', color:'#818cf8' }}>{score}%</span>
+            </div>
+          </div>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center',
+            padding:'12px 16px', background:'#111827', borderRadius:'10px', border:'1px solid #1e293b' }}>
+            <span style={{ fontSize:'12px', color:'#475569' }}>Qiyinlik darajasi</span>
+            <span style={{ fontSize:'13px', fontWeight:'600', color:diff.color }}>{diff.label}</span>
+          </div>
+          <div style={{ padding:'12px 16px', background:'#111827', borderRadius:'10px', border:'1px solid #1e293b' }}>
+            <p style={{ fontSize:'12px', color:'#475569', marginBottom:'8px' }}>Mavzular</p>
+            <div style={{ display:'flex', flexWrap:'wrap', gap:'6px' }}>
+              {(rec.tags||[]).map(tag=>(
+                <span key={tag} style={{ fontSize:'11px', padding:'3px 10px', borderRadius:'6px',
+                  background:'rgba(99,102,241,0.1)', color:'#818cf8', border:'1px solid rgba(99,102,241,0.2)' }}>
+                  #{tag}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display:'flex', gap:'10px' }}>
+          <button onClick={onClose} style={{ flex:1, padding:'10px', borderRadius:'10px',
+            background:'#111827', border:'1px solid #1e293b', color:'#475569', fontSize:'13px',
+            cursor:'pointer', fontWeight:'600' }}>Yopish</button>
+          <button onClick={() => { onClose(); navigate(`/material/${rec.material_id}`) }}
+            style={{ flex:2, padding:'10px', borderRadius:'10px',
+            background:'linear-gradient(135deg, #6366f1, #a855f7)', border:'none',
+            color:'#fff', fontSize:'13px', fontWeight:'700', cursor:'pointer',
+            display:'flex', alignItems:'center', justifyContent:'center', gap:'6px' }}>
+            Materialga o'tish →
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function RecCard({ rec, onClick }) {
   const t = TTYPE[rec.material_type] || TTYPE.pdf
   const score = Math.round(rec.score*100)
   return (
-    <div style={{ background:'#111827', border:'1px solid #1e293b', borderRadius:'12px', padding:'14px',
-      display:'flex', flexDirection:'column', gap:'10px' }}>
+    <div onClick={onClick} style={{ background:'#111827', border:'1px solid #1e293b', borderRadius:'12px', padding:'14px',
+      display:'flex', flexDirection:'column', gap:'10px', cursor:'pointer', transition:'border-color 0.2s' }}
+      onMouseEnter={e=>e.currentTarget.style.borderColor='#6366f1'}
+      onMouseLeave={e=>e.currentTarget.style.borderColor='#1e293b'}>
       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
         <div style={{ display:'flex', alignItems:'center', gap:'6px', padding:'4px 10px',
           borderRadius:'8px', background:t.bg, fontSize:'11px', fontWeight:'600', color:t.color }}>
@@ -211,11 +288,7 @@ function RecCard({ rec }) {
           </div>
           <span style={{ fontSize:'10px', color:'#334155' }}>{score}%</span>
         </div>
-        <a href={rec.url} target="_blank" rel="noreferrer"
-          style={{ fontSize:'11px', color:'#818cf8', fontWeight:'600', textDecoration:'none',
-            display:'flex', alignItems:'center', gap:'3px' }}>
-          Ochish ↗
-        </a>
+        <span style={{ fontSize:'11px', color:'#818cf8', fontWeight:'600' }}>Batafsil →</span>
       </div>
     </div>
   )
@@ -227,26 +300,93 @@ export default function Dashboard() {
   const [trend, setTrend] = useState([])
   const [recs, setRecs] = useState([])
   const [loading, setLoading] = useState(true)
+  const [selectedRec, setSelectedRec] = useState(null)
+
+  const [adminStats, setAdminStats] = useState(null)
 
   useEffect(() => {
     if (!user) return
-    Promise.all([
-      analyticsAPI.getGPA(user.id),
-      analyticsAPI.getTrend(user.id),
-      recommendationsAPI.get(user.id),
-    ]).then(([g,t,r]) => {
-      setGpa(g.data); setTrend(t.data); setRecs(r.data)
-    }).catch(() => toast.error("Ma'lumotlarni yuklashda xatolik"))
-      .finally(() => setLoading(false))
+    if (user.role === 'admin') {
+      adminAPI.getStats()
+        .then(r => setAdminStats(r.data))
+        .catch(() => toast.error("Statistikani yuklashda xatolik"))
+        .finally(() => setLoading(false))
+    } else {
+      Promise.all([
+        analyticsAPI.getGPA(user.id),
+        analyticsAPI.getTrend(user.id),
+        recommendationsAPI.get(user.id),
+      ]).then(([g,t,r]) => {
+        setGpa(g.data); setTrend(t.data); setRecs(r.data)
+      }).catch(() => toast.error("Ma'lumotlarni yuklashda xatolik"))
+        .finally(() => setLoading(false))
+    }
   }, [user])
 
   if (loading) return <LoadingSpinner />
+
+  if (user?.role === 'admin') return (
+    <div style={{ padding:'28px', maxWidth:'1400px' }}>
+      <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:'28px' }}>
+        <div>
+          <h1 style={{ fontSize:'24px', fontWeight:'800', color:'#f1f5f9', marginBottom:'4px' }}>
+            Salom, {user?.first_name}! 👋
+          </h1>
+          <p style={{ fontSize:'13px', color:'#475569' }}>Tizim statistikasi va umumiy holat</p>
+        </div>
+        <div style={{ textAlign:'right', padding:'10px 16px', background:'#0c111d',
+          border:'1px solid #1e293b', borderRadius:'10px' }}>
+          <p style={{ fontSize:'11px', color:'#334155' }}>
+            {new Date().toLocaleDateString('uz-UZ',{weekday:'long', day:'numeric', month:'long', year:'numeric'})}
+          </p>
+        </div>
+      </div>
+
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:'16px', marginBottom:'24px' }}>
+        <StatCard icon="👨‍🎓" label="Talabalar" value={adminStats?.total_students ?? '—'} sub="tizimda ro'yxatdan o'tgan" accent="#34d399"/>
+        <StatCard icon="📚" label="Fanlar" value={adminStats?.total_courses ?? '—'} sub="ta fan mavjud" accent="#818cf8"/>
+        <StatCard icon="📊" label="Baholar" value={adminStats?.total_grades ?? '—'} sub="ta baho kiritilgan" accent="#fb923c"/>
+        <StatCard icon="🎯" label="O'rtacha GPA" value={adminStats?.avg_gpa ?? '—'} sub="tizim bo'yicha o'rtacha" accent="#38bdf8"/>
+      </div>
+
+      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'16px' }}>
+        <div style={{ ...card, padding:'24px' }}>
+          <h3 style={{ fontSize:'15px', fontWeight:'700', color:'#f1f5f9', marginBottom:'4px' }}>Materiallar</h3>
+          <p style={{ fontSize:'11px', color:'#475569', marginBottom:'20px' }}>Tizimda mavjud o'quv materiallari</p>
+          <div style={{ fontSize:'48px', fontWeight:'800', color:'#818cf8' }}>{adminStats?.total_materials ?? 0}</div>
+          <p style={{ fontSize:'12px', color:'#475569', marginTop:'8px' }}>ta material yuklangan</p>
+        </div>
+
+        <div style={{ ...card, padding:'24px' }}>
+          <h3 style={{ fontSize:'15px', fontWeight:'700', color:'#f1f5f9', marginBottom:'4px' }}>Top 5 talaba</h3>
+          <p style={{ fontSize:'11px', color:'#475569', marginBottom:'16px' }}>Eng yuqori o'rtacha bahoga ega</p>
+          {(adminStats?.top_students || []).map((s,i) => (
+            <div key={i} style={{ display:'flex', alignItems:'center', justifyContent:'space-between',
+              padding:'8px 0', borderBottom:'1px solid #1e293b' }}>
+              <div style={{ display:'flex', alignItems:'center', gap:'10px' }}>
+                <span style={{ fontSize:'12px', color:'#334155', width:'18px' }}>#{i+1}</span>
+                <div>
+                  <p style={{ fontSize:'12px', color:'#e2e8f0', fontWeight:'600' }}>{s.name}</p>
+                  <p style={{ fontSize:'10px', color:'#334155' }}>{s.email}</p>
+                </div>
+              </div>
+              <span style={{ fontSize:'14px', fontWeight:'800',
+                color: s.avg>=4?'#34d399': s.avg>=3?'#fb923c':'#f87171' }}>
+                {s.avg}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
 
   const downCount = trend.filter(t=>t.direction==='down').length
   const upCount = trend.filter(t=>t.direction==='up').length
 
   return (
     <div style={{ padding:'28px', maxWidth:'1400px' }}>
+      {selectedRec && <RecModal rec={selectedRec} onClose={() => setSelectedRec(null)} />}
       {/* Header */}
       <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', marginBottom:'28px' }}>
         <div>
@@ -311,7 +451,7 @@ export default function Dashboard() {
           ) : (
             <div style={{ display:'grid', gridTemplateColumns:'repeat(2, 1fr)', gap:'10px',
               maxHeight:'380px', overflowY:'auto', paddingRight:'4px' }}>
-              {recs.map((r,i) => <RecCard key={i} rec={r}/>)}
+              {recs.map((r,i) => <RecCard key={i} rec={r} onClick={() => setSelectedRec(r)}/>)}
             </div>
           )}
         </div>

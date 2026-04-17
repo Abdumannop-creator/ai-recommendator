@@ -1,8 +1,10 @@
-from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi import FastAPI, Depends, HTTPException, status, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from typing import List
 import numpy as np
+import traceback
 
 import models
 import schemas
@@ -13,6 +15,10 @@ from database import engine, get_db
 models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="AI Education Ecosystem", version="1.0.0")
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    return JSONResponse(status_code=500, content={"detail": traceback.format_exc()})
 
 app.add_middleware(
     CORSMiddleware,
@@ -213,6 +219,39 @@ def delete_student(
         raise HTTPException(status_code=404, detail="Foydalanuvchi topilmadi")
     db.delete(user)
     db.commit()
+
+
+@app.get("/api/admin/stats")
+def get_admin_stats(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(auth.require_admin)
+):
+    from sqlalchemy import func
+    total_students = db.query(models.User).filter(models.User.role == "student").count()
+    total_courses = db.query(models.Course).count()
+    total_grades = db.query(models.Grade).count()
+    total_materials = db.query(models.Material).count()
+    avg_gpa = db.query(func.avg(models.Grade.grade)).scalar() or 0
+    top_students = (
+        db.query(models.User, func.avg(models.Grade.grade).label("avg"))
+        .join(models.Grade, models.Grade.user_id == models.User.id)
+        .filter(models.User.role == "student")
+        .group_by(models.User.id)
+        .order_by(func.avg(models.Grade.grade).desc())
+        .limit(5)
+        .all()
+    )
+    return {
+        "total_students": total_students,
+        "total_courses": total_courses,
+        "total_grades": total_grades,
+        "total_materials": total_materials,
+        "avg_gpa": round(float(avg_gpa), 2),
+        "top_students": [
+            {"name": f"{u.first_name} {u.last_name}", "email": u.email, "avg": round(float(avg), 2)}
+            for u, avg in top_students
+        ]
+    }
 
 
 @app.get("/")

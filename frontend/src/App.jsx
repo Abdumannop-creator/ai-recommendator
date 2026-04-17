@@ -3,6 +3,7 @@ import { Toaster } from 'react-hot-toast'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import AdminPanel from './pages/AdminPanel'
+import MaterialPage from './pages/MaterialPage'
 import Sidebar from './components/Sidebar'
 import ProtectedRoute from './components/ProtectedRoute'
 import useAuthStore from './store/authStore'
@@ -42,6 +43,9 @@ export default function App() {
         } />
         <Route path="/admin" element={
           <ProtectedRoute adminOnly><AppLayout><AdminPanel /></AppLayout></ProtectedRoute>
+        } />
+        <Route path="/material/:id" element={
+          <ProtectedRoute><MaterialPage /></ProtectedRoute>
         } />
         <Route path="*" element={<Navigate to={token ? '/dashboard' : '/login'} />} />
       </Routes>
